@@ -11,5 +11,5 @@ class User(Base):
     document_number= Column(String(50), unique=True, index=True, nullable=True)
     email= Column(String(150), unique=True, index=True, nullable=False)
     role= Column(String(20), nullable=False, default="guest")
-    disable= Column(Boolean, nullable=False, default=False)
-    password = Column(String(255), nullable=False)
+    disabled= Column(Boolean, nullable=False, default=False)
+    password = Column(String(255), nullable=True)
