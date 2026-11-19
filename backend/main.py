@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from db.database import engine, Base
-from routers import config
+from routers import config, users
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,4 +22,5 @@ app.add_middleware(
 )
 
 app.include_router(config.router)
+app.include_router(users.router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
