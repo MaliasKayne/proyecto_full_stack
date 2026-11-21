@@ -1,11 +1,14 @@
 import {createRouter, createWebHistory} from 'vue-router'
 //Layouts
 import PublicLayout from '../layouts/PublicLayout.vue'
+import AuthLayout from '../layouts/AuthLayout.vue';
 //Views
 import HomeView from '../views/public/HomeView.vue';
 import RoomsPublicView from '../views/public/RoomsPublicView.vue';
 import RoomDetailView from '../views/public/RoomDetailView.vue';
 import GalleryView from '../views/public/GalleryView.vue';
+import LoginView from '../views/auth/LoginView.vue';
+
 
 
 const routes = [
@@ -21,10 +24,15 @@ const routes = [
         ]
     },
     //AUTH
-    /*
-    {
 
+    {
+        path: '/',
+        component: AuthLayout,
+        children: [
+            {path: 'login', name: 'login', component: LoginView}
+        ]
     },
+    /*
     //USERS
     {
 
