@@ -1,6 +1,6 @@
 <script setup>
 import {ref, onMounted, computed} from 'vue';
-import { fetchConfig } from '@/service/configService'
+import { fetchConfig } from '../services/configService'
 
 const site = ref({});
 const isLoading = ref(true);
@@ -141,7 +141,7 @@ onMounted(async () => {
 
 
     <!-- CONTENIDO DINÁMICO -->
-    <main class="flex-grow">
+    <main class="grow">
       <router-view />
     </main>
 
