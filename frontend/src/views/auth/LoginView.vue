@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router"
-import { login } from "../../services/authService";
-import PasswordInput from "../../components/form/PasswordImput.vue"; 
+import { login, getUserProfile } from "../../services/authService";
+import PasswordInput from "../../components/form/PasswordInput.vue"; 
 import logo from "../../assets/img/logo.png"
 
 
@@ -26,12 +26,35 @@ const validate = () => {
     if (!username.value) errors.value.username = "Correo requerido";
     if (!password.value) errors.value.password = "Contraseña requerida";
 
-
     return !errors.value.username && !errors.value.password;
 }
 
 
 const handleLogin = async () => {
+    if(!validate()) return;
+    isLoading.value = true;
+    errorMessage.value = "";
+    try{
+        await login({
+            username: username.value.trim(),
+            password: password.value.trim()
+        });
+        const user = await getUserProfile();
+
+        if (user?.role === "Admin") {
+            router.push("/")
+        } else {
+            router.push("/")
+        }
+    } catch (error) {
+        errorMessage.value = 
+        error.response?.data?.detail || 
+        error.response?.data?.message ||
+        error.message ||
+        "Error en la conexion con el servidor"
+    } finally {
+        isLoading.value = false;
+    }
     return;
 };
 </script>
@@ -79,7 +102,7 @@ const handleLogin = async () => {
                         Contraseña
                     </label>
                     <router-link
-                        to="/"
+                        to="/forgot-password"
                         class="text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline"
                     >
                         ¿Olvidaste tu contraseña?
@@ -124,7 +147,7 @@ const handleLogin = async () => {
         <p class="mt-6 text-center text-sm text-slate-600">
             ¿Aún no tienes cuenta?
             <router-link
-                to="/"
+                to="/register"
                 class="font-semibold text-sky-600 hover:text-sky-700 hover:underline"
             >
                 Registrarme

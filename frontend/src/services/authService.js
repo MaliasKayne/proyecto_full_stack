@@ -7,7 +7,7 @@ export const login = async(credentials) => {
     formData.append("password", credentials.password);
 
     const response = await apiClient.post("/auth/login", formData, {
-        headers: {"Content-Type": "application/x-www-urlencoded"},
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
     });
 
     const { access_token, refresh_token, token_type } = response.data
@@ -16,4 +16,33 @@ export const login = async(credentials) => {
     localStorage.setItem("token_type", token_type);
 
     return response.data
-}
+};
+
+export const getUserProfile = async () => {
+    const response = await apiClient.get("/users/me");
+    return response.data
+};
+
+export const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("token_type");
+};
+
+export const register = async (userData) => {
+    const response = await apiClient.post("/auth/register", userData);
+    return response.data;
+};
+
+export const forgotPassword = async (email) => {
+    const response = await apiClient.post("/auth/forgot-password", {email});
+    return response.data;
+};
+
+export const resetPassword = async (token, newPassword)=> {
+    const response = await apiClient.post("/auth/reset-password", {
+        token,
+        new_password: newPassword
+    });
+    return response.data;
+};
