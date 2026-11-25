@@ -44,7 +44,7 @@ const model = computed({
         <input 
             :type="inputType"
             :placeholder="placeholder"
-            :disabled="disable"
+            :disable="disable"
             :required="required"
             v-model="model"
             class="w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition-colors focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:cursor-not-allowed"
@@ -57,7 +57,7 @@ const model = computed({
         <button 
             type="button"
             @click="toggle"
-            :disabled="disable"
+            :disable="disable"
             tabindex="-1"
             class="absolute right-0 inset-y-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none disabled: opacity-50"
             aria-label="Mostrar u ocultar contraseña"

@@ -11,6 +11,7 @@ import LoginView from '../views/auth/LoginView.vue';
 
 
 
+
 const routes = [
     //PUBLICO
     {
@@ -29,7 +30,10 @@ const routes = [
         path: '/',
         component: AuthLayout,
         children: [
-            {path: 'login', name: 'login', component: LoginView}
+            {path: 'login', name: 'login', component: LoginView},
+            {path: 'register', name: 'register', component: () => import('../views/auth/RegisterView.vue')},
+            {path: 'forgot-password', name: 'forgot-password', component: () => import('../views/auth/ForgotPasswordView.vue')},
+            {path: 'reset-password', name: 'reset-password', component: () => import('../views/auth/ResetPasswordView.vue')}
         ]
     },
     /*
