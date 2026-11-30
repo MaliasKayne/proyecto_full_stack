@@ -42,7 +42,7 @@ const handleLogin = async () => {
         const user = await getUserProfile();
 
         if (user?.role === "Admin") {
-            router.push("/")
+            router.push("/admin")
         } else {
             router.push("/")
         }

@@ -2,12 +2,14 @@ import {createRouter, createWebHistory} from 'vue-router'
 //Layouts
 import PublicLayout from '../layouts/PublicLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue';
+import AdminLayout from '../layouts/AdminLayout.vue';
 //Views
 import HomeView from '../views/public/HomeView.vue';
 import RoomsPublicView from '../views/public/RoomsPublicView.vue';
 import RoomDetailView from '../views/public/RoomDetailView.vue';
 import GalleryView from '../views/public/GalleryView.vue';
 import LoginView from '../views/auth/LoginView.vue';
+
 
 
 
@@ -42,10 +44,19 @@ const routes = [
 
     },
     //ADMIN
-    {
-
-    }
     */
+    {
+        path: '/admin',
+        component: AdminLayout,
+        redirect: '/admin/dashboard',
+        children: [
+            {
+                path: 'dashboard',
+                name: 'admin-dashboard',
+                component: () => import('../views/admin/DashboardView.vue')
+            },
+        ]
+    }
 ];
 
 const router = createRouter({
