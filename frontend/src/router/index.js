@@ -43,8 +43,8 @@ const routes = [
     {
 
     },
-    //ADMIN
     */
+    //ADMIN
     {
         path: '/admin',
         component: AdminLayout,
@@ -55,6 +55,11 @@ const routes = [
                 name: 'admin-dashboard',
                 component: () => import('../views/admin/DashboardView.vue')
             },
+            {
+                path: 'config',
+                name: 'admin-config',
+                component: () => import('../views/admin/ConfigView.vue')
+            }
         ]
     }
 ];

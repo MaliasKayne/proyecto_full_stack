@@ -41,7 +41,6 @@ def get_room(room_id: int, db: Session = Depends(get_bd)):
 
 @router.post("/", response_model=RoomResponse, status_code=status.HTTP_201_CREATED)
 def create_room(
-    room_id: int,
     room_in: RoomCreate,
     db: Session = Depends(get_bd),
     admin: User = Depends(require_Admin)
@@ -80,3 +79,16 @@ def update_room(
         admin.email
     )
     return updated
+
+@router.delete("/{room_id}", status_code=status.HTTP_200_OK)
+def delete_room(
+    room_id: int,
+    db: Session = Depends(get_bd),
+    admin: User = Depends(require_Admin)
+):
+    if not room_service.delete_room(db, room_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Habitacion no encontrada"
+        )
+    return {"message": "Habitacion eliminada correctamente"}

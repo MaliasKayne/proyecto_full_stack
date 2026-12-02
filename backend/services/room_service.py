@@ -22,7 +22,7 @@ def get_room_by_id(db: Session, room_id: int):
     return db.query(Room).filter(Room.id == room_id).first()
 
 def get_room_by_number(db: Session, room_number: str):
-    return db.query(Room).filter(Room.room_number == room_number)
+    return db.query(Room).filter(Room.room_number == room_number).first()
 
 def create_room(db: Session, room_data: dict, admin_email:str):
     new_room = Room(
