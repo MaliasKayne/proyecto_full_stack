@@ -8,7 +8,7 @@ class RoomBase(BaseModel):
     type: str = Field(..., min_length=1, max_length=50)
     description: Optional[str] = ""
     price_per_night: Decimal = Field(...,gt=0)
-    capacity: int = Field(...,gt=1)
+    capacity: int = Field(...,gt=0)
     amenities: List[str] = []
     status: str = "disponible"
     images: List[str] = []
@@ -28,10 +28,10 @@ class RoomUpdate(BaseModel):
 
 class RoomResponse(RoomBase):
     id: int
-    created_at = datetime
-    update_at = datetime
-    created_by = str
-    updated_by = str
+    created_at: datetime
+    update_at: datetime
+    created_by: str
+    updated_by: str
 
     class Config:
         from_attributes = True #Activa el modo ORN de JSON a Dict
