@@ -115,8 +115,44 @@ const handleLogoChange = async (event)=> {
     }
 };
 
-const handleSubmit = async () => {
+const addSocialNetwork = () => {
+    form.value.social_networks.push({name:"", url:"", icon: "fa-brands fa-whatsapp"});
+};
 
+const removeSocialNetwork = (index)=>{
+    form.value.social_networks.splice(index, 1);
+};
+
+const addMenuItem = () => {
+    form.value.menu.push({title:"", path:"/"});
+};
+
+const removeMenuItem = (index) => {
+    form.value.menu.splice(index, 1);
+}
+
+const handleSubmit = async () => {
+    isSaving.value = true;
+    try {
+        const updated = await saveConfig(form.value);
+        form.value= {...form.value, ...updated}
+
+        Swal.fire({
+            icon: 'success',
+            title: 'Configuracion guardada',
+            text: "Los campos del sitio se han actualizado correctamente.",
+            confirmButtonColor:'#2084c7'
+        });
+    } catch (error) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error al guardar los cambios',
+            text: error.response?.data?.detail || "Verifica los campos e intenta nuevamente",
+            confirmButtonColor:'#2084c7'
+        });
+    } finally{
+        isSaving.value = false
+    }
 };
 
 onMounted(()=>{
@@ -188,16 +224,221 @@ onMounted(()=>{
                 </div>
                 <!--Info config-->
                 <div class="lg:col-span-2 rounded-2xl bg-white border-slate-100 p-6 shadow-sm space-y-4">
-
+                    <h3 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-3">Informacion general y contacto</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Nombre del Hotel *
+                        </label>
+                        <input 
+                            v-model="form.hotel_name"
+                            type="text"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            NIT / Identificacion Fiscal
+                        </label>
+                        <input 
+                            v-model="form.nit"
+                            type="text"
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Telefono
+                        </label>
+                        <input 
+                            v-model="form.phone"
+                            type="text"
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Correo Electronico
+                        </label>
+                        <input 
+                            v-model="form.email"
+                            type="email"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Direccion Fisica
+                        </label>
+                        <input 
+                            v-model="form.address"
+                            type="text"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Hora Check-In
+                        </label>
+                        <input 
+                            v-model="form.check_in_time"
+                            type="time"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Hora Check-Out
+                        </label>
+                        <input 
+                            v-model="form.check_out_time"
+                            type="time"
+                            required
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
                 </div>
             </div>
             <!--Redes Sociales + Google Maps-->
             <div class="rounded-b-2xl bg-white border border-slate-100 p-6 shadow-sm space-y-4">
-            
+                <h3 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-3">Ubicacion y redes oficiales</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            URL Facebook
+                        </label>
+                        <input 
+                            v-model="form.facebook_url"
+                            type="text"
+                            placeholder="http://facebook.com/tu-hotel"
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            URL Instagram
+                        </label>
+                        <input 
+                            v-model="form.instagram_url"
+                            type="text"
+                            placeholder="http://instagram.com/tu-hotel"
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        />
+                    </div>
+                    <div class="md: col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                            Codigo / URL Google Maps Embeb
+                        </label>
+                        <textarea
+                            v-model="form.google_maps_embed"
+                            rows="2"
+                            placeholder="http://www.google.com/maps/embed?pb=..."
+                            class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                        >
+                        </textarea>
+                    </div>
+                </div>
             </div>
             <!--Menu del Home + Redes Sociales adicionales-->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
+                <div class="rounded-b-2xl bg-white border border-slate-100 p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-800">Menu de navegacion</h3>
+                        <button
+                            type="button"
+                            @click="addMenuItem"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-600 hover:text-white transition-colors"
+                        >
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Agregar Item</span>
+                        </button>
+                    </div>
+                    <div v-if="form.menu.length === 0" class="text-xs text-slate-400 text-center py-4">
+                        No hay elementos configurados en el menu.
+                    </div>
+                    <div
+                        v-for="(item, index) in form.menu" :key="index"
+                        class="flex items-center gap-2"
+                    >
+                        <input
+                            v-model="item.title"
+                            type="text"
+                            placeholder="Titulo (ej. Inicio)"
+                            required
+                            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+                        />
+                        <input
+                            v-model="item.path"
+                            type="text"
+                            placeholder="Ruta (ej. /rooms)"
+                            required
+                            class="w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+                        />
+                        <button
+                            type="button"
+                            @click="removeMenuItem(index)"
+                            title="eliminar"
+                            class="rounded-lg p-2 text-red-500 hover:bg-red-50 transition-colors"
+                        >
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+                <!--redes sociales adicionales-->
+                <div class="rounded-b-2xl bg-white border border-slate-100 p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-3">Redes Sociales (JSONB)</h3>
+                        <button
+                            type="button"
+                            @click="addSocialNetwork"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-600 hover:text-white transition-colors"
+                        >
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Agregar red</span>
+                        </button>
+                    </div>
+                    <div v-if="form.social_networks.length === 0" class="text-xs text-slate-400 text-center py-4">
+                        No hay redes adicionales agregadas.
+                    </div>
+                    <div
+                        v-for="(sn, index) in form.social_networks"
+                        :key="index"
+                        class="grid grid-cols-12 gap-2 items-center"
+                    >
+                        <input
+                            v-model="sn.name"
+                            type="text"
+                            placeholder="Nombre"
+                            required
+                            class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+                        />
+                        <input
+                            v-model="sn.url"
+                            type="url"
+                            placeholder="https://..."
+                            required
+                            class="col-span-5 rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+                        />
+                        <input
+                            v-model="sn.icon"
+                            type="text"
+                            placeholder="fa-brands fa-whatsapp"
+                            required
+                            class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-800 focus:border-sky-500 focus:outline-none"
+                        />
+                        <button
+                            type="button"
+                            @click="removeSocialNetwork(index)"
+                            class="col-span-1 flex justify-center rounded-lg p-2 text-red-500 hover:bg-red-50 transition-colors"
+                            title="Eliminar"
+                        >
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
             <!--Boton de guardar-->
             <div class="flex justify-end">
