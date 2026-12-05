@@ -11,7 +11,7 @@ class Room(Base):
     type = Column(String(50), nullable=False)
     description = Column(Text, nullable=True, default="")
     price_per_night = Column(Numeric(10,2), nullable=False)
-    capacity = Column(Integer, nullable=False, default=1)
+    capacity = Column(Integer, nullable=False, default=2)
     amenities = Column(JSON, nullable=False, default=list)
     status = Column(String(30), nullable=False, default="disponible")
     images = Column(JSON, nullable=False, default=list)

@@ -59,7 +59,12 @@ const routes = [
                 path: 'config',
                 name: 'admin-config',
                 component: () => import('../views/admin/ConfigView.vue')
-            }
+            },
+            {
+                path: 'rooms',
+                name: 'admin-rooms',
+                component: () => import('../views/admin/RoomsView.vue')
+            },
         ]
     }
 ];
