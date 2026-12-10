@@ -40,6 +40,27 @@ const roomStatuses = [
     {value: "mantenimiento", label: "Mantenimiento", badge: "bg-rose-100 text-rose-700 border-rose-200"},
 ];
 
+const getStatusBadge = (status) => {
+    return (
+        roomStatuses.find((s)=> s.value === status)?.badge ||
+        "bg-slate-100 text-slate-700 border-slate-200"
+    )
+};
+
+const getImageUrl = (path) => {
+    if(!path) return "";
+    if(path.startsWith("http")) return path;
+    return `${backendUrl}${path}`;
+};
+
+const formatCurrency = (value) => {
+    return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0,
+    }).format(Number(value || 0));
+};
+
 const filteredRooms = computed(()=>{
     return rooms.value.filter((room)=>{
         const matchesStatus = !statusFilter.value || room.status === statusFilter.value;
@@ -48,18 +69,108 @@ const filteredRooms = computed(()=>{
             !query ||
             room.room_number.toLowerCase().includes(query) ||
             room.type.toLowerCase().includes(query) ||
-            (room.description && room.description.toLowerCase.includes(query));
+            (room.description && room.description.toLowerCase().includes(query));
         return matchesStatus && matchesQuery;
     });
 });
 
+const loadRooms = async () => {
+    isLoading.value = true;
+    try {
+        rooms.value = await fetchRooms();
+    } catch (error) {
+        Swal.fire({
+            icon: "error",
+            title: "Error al cargar",
+            text: error.response?.data?.detail || "No se pudieron obtener las habitaciones",
+            confirmButtonColor: "#0284c7"
+        });
+    } finally {
+        isLoading.value = false;
+    };
+}
+
 const openCreateModal = ()=>{
     isEditing.value = false;
     currentRoomId.value = null;
-    form.value = defaultForm;
+    form.value = defaultForm();
     newAmenity.value = "";
     isModalOpen.value = true;
 };
+
+const openEditModal = (room) => {
+    isEditing.value = true;
+    currentRoomId.value = room.id;
+    form.value = {
+        room_number: room.room_number,
+        type: room.type,
+        description: room.description,
+        price_per_night: room.price_per_night,
+        capacity: room.capacity,
+        amenities: Array.isArray(room.amenities) ? [...room.amenities] : [],
+        status: room.status,
+        images: Array.isArray(room.images) ? [...room.images] : []
+    };
+    newAmenity.value = "";
+    isModalOpen.value = true;
+};
+
+const closeModal = () => {
+    if(isSaving.value || isUploading.value) return;
+    isModalOpen.value = false
+};
+
+const addAmenity = () => {
+    const val = newAmenity.value.trim();
+    if (!val) return;
+
+    if (!Array.isArray(form.value.amenities)){
+        form.value.amenities = [];
+    }
+    
+    if (!form?.value?.amenities?.includes(val)){
+        form.value.amenities.push(val);
+    }
+    newAmenity.value = "";
+};
+
+const removeAmenity = (index) => {
+    if (Array.isArray(form.value.amenities)){
+        form.value.amenities.splice(index, 1);
+    };
+};
+
+const triggerImageUpload = () => {
+    fileInput.value?.click();
+};
+
+const handleImageSelected = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    isUploading.value = true;
+    try {
+        const uploadedUrls = await uploadRoomsImages(files);
+        form.value.images.push(...uploadedUrls);
+    } catch (error) {
+        Swal.fire({
+            icon: "error",
+            title: "Error al subir imagenes",
+            text: error.response?.data?.detail || "Selecciona una imagen con un formato valido (JPG, PNG, WEBP, MAX. 5 MB)"
+        });
+    } finally {
+        isUploading.value = false;
+        event.target.value = "";
+    }
+};
+
+const removeRoomImages = (index) => {
+    form.value.images.splice(index, 1);
+};
+
+onMounted(()=>{
+    loadRooms();
+});
 </script>
 <template>
     <div class="p-4 sm:p-6">
@@ -114,19 +225,276 @@ const openCreateModal = ()=>{
             v-else-if="filteredRooms.length === 0"
             class="rounded-2xl bg-white border border-slate-100 p-12 text-center shadow-sm "
         >
-            <div>
+            <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400 text-2xl">
                 <i class="fa-solid fa-door-closed"></i>
             </div>
             <h3>No hay habitaciones para mostrar</h3>
             <p>Crea una nueva habitacion o ajusta los filtros de busqueda</p>
         </div>
         <!--Tabla de habitaciones-->
-        <div>
-
+        <div v-else class="overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="py-3.5 px-4">Habitacion</th>
+                            <th class="py-3.5 px-4">Tipo</th>
+                            <th class="py-3.5 px-4">Capacidad</th>
+                            <th class="py-3.5 px-4">Precio</th>
+                            <th class="py-3.5 px-4">Estado</th>
+                            <th class="py-3.5 px-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        <tr
+                            v-for="room in filteredRooms"
+                            :key="room.id"
+                            class="hover:bh-slate-50/80 transition-colors"
+                        >
+                            <!--Foto + numero-->
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="h-12 w-16 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                        <img
+                                            v-if="room.images && room.images.length>0"
+                                            :src="getImageUrl(room.images[0])"
+                                            alt="Foto Habitacion"
+                                            class="h-full w-full object-cover"
+                                        />
+                                        <i v-else class="fa-solid fa-bed text-slate-400"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-800">{{ room.room_number }}</span>
+                                        <p class="text-xs text-slate-400 line-clamp-1 max-w-xs">{{ room.description || "Sin descripcion" }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <!--Tipo-->
+                            <td class="py-3 px-4 font-medium text-slate-700">
+                                {{ room.type }}
+                            </td>
+                            <!--capacidad-->
+                            <td class="py-3 px-4 text-slate-600">
+                                <span>
+                                    <i class="fa-solid fa-user-group text-xs text-slate-400"></i>
+                                    {{ room.capacity }} {{ room.capacity === 1 ? "persona:" : "personas"}}
+                                </span>
+                            </td>
+                            <!--Precio-->
+                            <td class="py-3 px-4">
+                                {{ formatCurrency(room.price_per_night) }}
+                            </td>
+                            <!--Estado-->
+                            <td class="py-3 px-4">
+                                <span
+                                    class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize"
+                                    :class="getStatusBadge(room.status)"
+                                >
+                                    {{ room.status }}
+                                </span>
+                            </td>
+                            <!--acciones-->
+                            <td class="py-3 px-4 text-right space-x-2">
+                                <button>
+                                    <i class="fa-solid fa-pen-to-squeare"></i>
+                                </button>
+                                <button>
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
-        <!--modal crear habitaciones-->
-        <div>
-
+        <!--modal crear/editar habitaciones-->
+        <div
+            v-if="isModalOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 background-blur-xs p-4 overflow-y-auto"
+        >
+            <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden my-8">
+                <!--Header modal-->
+                <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
+                    <h3>
+                        {{ isEditing ? `Editar Habitacion #${form.room_number}` : "Registrar Nueva habitacion" }}
+                    </h3>
+                    <button
+                        type="button"
+                        @click="closeModal"
+                        class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 transition-colors"
+                    >
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <!--Formulario de la modal-->
+                <form class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!--Numero habitacion-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Numero *
+                            </label>
+                            <input
+                                v-model="form.room_number"
+                                type="text"
+                                placeholder="Ef. 101"
+                                required
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            />
+                        </div>
+                        <!--Tipo habitacion-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Tipo *
+                            </label>
+                            <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                <option v-for="t in roomTypes" :key="t" :value="t">{{ t }}</option>
+                            </select>
+                        </div>
+                        <!--Estado habitacion-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Estado *
+                            </label>
+                            <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                <option v-for="st in roomStatuses" :key="st.value" :value="st.value">{{ st.label }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!--Precio por noche-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Precio por noche (COP) *
+                            </label>
+                            <input
+                                v-model="form.price_per_night"
+                                type="number"
+                                min="1"
+                                step="any"
+                                placeholder="150000"
+                                required
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            />
+                        </div>
+                        <!--Capacidad-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Capacidad (Huespedes) *
+                            </label>
+                            <input
+                                v-model="form.capacity"
+                                type="number"
+                                min="1"
+                                max="20"
+                                step="any"
+                                required
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            />
+                        </div>
+                        <!--Description-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Descripcion *
+                            </label>
+                            <textarea
+                                v-model="form.description"
+                                rows="2"
+                                placeholder="Detalles de vista, camas tamaño, etc."
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            >
+                            </textarea>
+                        </div>
+                        <!--Amenidades-->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                                Amenidades 
+                            </label>
+                            <div class="flex gap-2">
+                                <input
+                                    @keydown.enter.prevent="addAmenity"
+                                    v-model="newAmenity"
+                                    type="text"
+                                    placeholder="Ej. Wifi, Aire Acondicionado, TV, Jacuzzi..."
+                                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                                />
+                                <button
+                                    @click="addAmenity"
+                                    type="button"
+                                    class="rounded-lg bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-600 hover:text-white transition-colors"
+                                >
+                                    Agregar
+                                </button>
+                            </div>
+                            <div v-if="form.amenities.length > 0" class="mt-2.5 flex-wrap gap-2">
+                                <span 
+                                    v-for="(item, idx) in form.amenities"
+                                    :key="idx"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1 text-xs font medium text-sky-700"
+                                >
+                                    <span>{{ item }}</span>
+                                    <button
+                                        @click="removeAmenity(idx)"
+                                        type="button"
+                                        class="text-sky-400 hover:text-red-500"
+                                    >
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </span>
+                            </div>
+                        </div>
+                        <!--imagenes habitacion-->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                    Fotografias de la habitacion
+                                </label>
+                                <button
+                                    type="button"
+                                    @click="triggerImageUpload"
+                                    :disabled="isUploading"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-600 hover:text-white disabled:opacity-60 transition-colors"
+                                >
+                                    <i v-if="isUploading" class="fa-solid fa-circle-notch fa-spin"></i>
+                                    <i v-else class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span>{{ isUploading ? "Subiendo..." : "Subir Imagenes" }}</span>
+                                </button>
+                                <input
+                                    class="hidden"
+                                    type="file"
+                                    multiple
+                                    accept="image/jpeg, image/png, image/webp"
+                                    ref="fileInput"
+                                    @change="handleImageSelected"
+                                />
+                            </div>
+                            <div
+                                v-if="form.images.length === 0"
+                                class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-xs text-slate-400"
+                            >
+                                No hay imagenes cargadas para esta habitacion
+                            </div>
+                            <div v-else class="grid grid-cols-3 sm:grid-cols-4 gap-3 mt-2">
+                                <div 
+                                    v-for="(imgUrl, idx) in form.images"
+                                    :key="idx"
+                                    class="group relative aspect-video rounded-lg border border-slate-200 overflow-hidden bg-slate-100"
+                                >
+                                    <img :src="getImageUrl(imgUrl)" alt="Preview" class="h-full w-full object-cover"/>
+                                    <button
+                                        type="button"
+                                        @click="removeRoomImages(idx)"
+                                        class="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white text-xs opacity-90 hover:opacity-100 shadow"
+                                        title="Remover imagen"
+                                    >
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </template>
