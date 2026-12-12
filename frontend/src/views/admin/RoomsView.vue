@@ -104,7 +104,7 @@ const openEditModal = (room) => {
     form.value = {
         room_number: room.room_number,
         type: room.type,
-        description: room.description,
+        description: room.description || "",
         price_per_night: room.price_per_night,
         capacity: room.capacity,
         amenities: Array.isArray(room.amenities) ? [...room.amenities] : [],
@@ -167,6 +167,104 @@ const handleImageSelected = async (event) => {
 const removeRoomImages = (index) => {
     form.value.images.splice(index, 1);
 };
+
+const handleSaveRoom = async () => {
+    if (!form.value.room_number.trim()){
+        Swal.fire({
+            icon:"warning",
+            title: "Campos incompletos",
+            text: "Ingrese un numero de habitacion valido.",
+            confirmButtonColor: "#024c7"
+        });
+        return;
+    }
+    if (Number(form.value.price_per_night) <= 0){
+        Swal.fire({
+            icon:"warning",
+            title: "Campos incompletos",
+            text: "Ingrese un prico mayor a cero(0).",
+            confirmButtonColor: "#024c7"
+        });
+        return;
+    }
+    isSaving.value = true;
+    const payload = {
+        room_number: form.value.room_number.trim(),
+        type: form.value.type,
+        description: form.value.description.trim(),
+        price_per_night: Number(form.value.price_per_night),
+        capacity: Number(form.value.capacity),
+        amenities: form.value.amenities,
+        status: form.value.status,
+        images: form.value.images
+    }
+
+    try {
+        if(isEditing.value){
+            await updateRoom(currentRoomId.value, payload);
+            await Swal.fire({
+                icon: "success",
+                title: "Habitacion Actualizada",
+                text: `La habitacion #${payload.room_number} se actualizo correctamente`,
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } else {
+            await createRoom(payload);
+            await Swal.fire({
+                icon: "success",
+                title: "Habitacion creada",
+                text: `La habitacion #${payload.room_number} ha sido creada correctamente`,
+                timer: 1600,
+                showConfirmButton:false
+            });
+        }
+        isModalOpen.value = false;
+        await loadRooms();
+    } catch (error) {
+        Swal.fire({
+            icon:"error",
+            title:"No se pudo guardar la informacion",
+            text: error.response?.data?.detail || "Ocurrio un error al guardar la habitacion",
+            confirmButtonColor: "#024c7"
+        });
+    } finally {
+        isSaving.value = false;
+    };
+};
+
+const handleDeleteRoom = async (room) => {
+    const result = await Swal.fire({
+        icon: "warning",
+        title: `Eliminar Habitacion #${room.room_number}?`,
+        text: "Esta seguro que desea eliminar la habitacion, esta accion no se puede deshacer",
+        showCancelButton: true,
+        cancelButtonColor: "#64748b",
+        cancelButtonText: "Cancelar",
+        confirmButtonText: "Si, eliminar",
+        confirmButtonColor: "dc2626"
+    });
+    if (!result.isConfirmed) return;
+
+    try {
+        await deleteRoom(room.id);
+        rooms.value = rooms.value.filter((r)=>r.id !== room.id);
+        Swal.fire({
+            icon:"success",
+            title: "Eliminada",
+            text: "La habitacion fue eliminada correctamente",
+            timer: 1500,
+            showConfirmButton: false
+        });
+    } catch (error) {
+        Swal.fire({
+            icon:"error",
+            title:"Error al eliminar",
+            text: error.response?.data?.detail || "No se pudo eliminar la habitacion",
+            confirmButtonColor: "#024c7"
+        });
+    }
+}
 
 onMounted(()=>{
     loadRooms();
@@ -294,11 +392,21 @@ onMounted(()=>{
                                 </span>
                             </td>
                             <!--acciones-->
-                            <td class="py-3 px-4 text-right space-x-2">
-                                <button>
-                                    <i class="fa-solid fa-pen-to-squeare"></i>
+                            <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    @click="openEditModal(room)"
+                                    class="inline-flex items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:text-white hover:bg-sky-600 transition-colors p-2"
+                                    title="Editar Habitacion"
+                                >
+                                    <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                                <button>
+                                <button
+                                    type="button"
+                                    @click="handleDeleteRoom(room)"
+                                    class="inline-flex items-center justify-center rounded-lg border-red-200 bg-red-50 p-2 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                                    title="Eliminar habitacion"
+                                >
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </td>
@@ -327,7 +435,7 @@ onMounted(()=>{
                     </button>
                 </div>
                 <!--Formulario de la modal-->
-                <form class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <form @submit.prevent="handleSaveRoom" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <!--Numero habitacion-->
                         <div>
@@ -347,7 +455,11 @@ onMounted(()=>{
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                                 Tipo *
                             </label>
-                            <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                            <select 
+                                v-model="form.type" 
+                                required
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            >
                                 <option v-for="t in roomTypes" :key="t" :value="t">{{ t }}</option>
                             </select>
                         </div>
@@ -356,7 +468,11 @@ onMounted(()=>{
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                                 Estado *
                             </label>
-                            <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                            <select 
+                                v-model="form.status"
+                                required
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            >
                                 <option v-for="st in roomStatuses" :key="st.value" :value="st.value">{{ st.label }}</option>
                             </select>
                         </div>
@@ -491,6 +607,24 @@ onMounted(()=>{
                                     </button>
                                 </div>
                             </div>
+                        </div>
+                        <!--Botones de Accion modal-->
+                        <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                            <button
+                                type="button"
+                                @click="closeModal"
+                                class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="isSaving || isUploading"
+                                class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:opacity-60"
+                            >
+                                <i v-if="isSaving" class="fa-solid fa-circle.notch fa-spin"></i>
+                                <span>{{ isSaving ? "Guardando..." : isEditing ? "Actualizar" : "Crear habitacion" }}</span>
+                            </button>
                         </div>
                     </div>
                 </form>
