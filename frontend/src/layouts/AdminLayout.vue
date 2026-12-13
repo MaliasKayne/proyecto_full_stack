@@ -1,16 +1,24 @@
 <script setup>
-    import { ref, onMounted } from 'vue';
+    import { ref, computed, onMounted } from 'vue';
     import { useRouter } from 'vue-router';
     import { getUserProfile, logout } from '../services/authService';
-    import logo from '../assets/img/logo.png'
+    import { fetchConfig } from '../services/configService';
 
     const router = useRouter();
+    const base = import.meta.env.VITE_BACKEND_URL || '';
 
+    const site = ref({});
     const user = ref(null);
     const errorMessage = ref("");
     const isLoading = ref(false);
     const sidebarCollapsed = ref(false);
     const userMenuOpen = ref(false);
+
+    const logoUrl = computed(() => {
+        const path = site.value?.logo_url;
+        if (!path) return "";
+        return path.startsWith("http") ? path : `${base}${path}`;
+    });
 
     const menuItems = [
         {
@@ -74,8 +82,18 @@
         router.push("/login");
     }
 
+    const loadSiteConfig = async () => {
+        try {
+            const config = await fetchConfig();
+            if (config) site.value = config;
+        } catch (error) {
+            console.error("Error al cargar configuracion del hotel: ", error);
+        }
+    };
+
     onMounted(()=>{
         loadProfile();
+        loadSiteConfig();
     });
 </script>
 <template>
@@ -88,15 +106,36 @@
         >
             <!--Header del sidebar-->
             <div class="h-16 flex items-center justify-center px-4 border-b border-slate-800">
-                <span
+                <div
                     v-if="!sidebarCollapsed"
-                    class="text-base front-bold tracking-wide text-white truncate"
+                    class="flex items-center gap-2.5 min-w-0"
                 >
-                    <img :src="logo" alt="Logo ADSO" class="h-11 w-auto object-contain rounded-4xl" />
-                    ADSO Hotel
-                    <span class="text-sky-400">Admin</span>
-                </span>
-                <i v-else class="fa-solid fa-hotel text-xl text-sky-400"></i>
+                    <img
+                        v-if="logoUrl"
+                        :src="logoUrl"
+                        :alt="site.hotel_name || 'Logo del hotel'"
+                        class="h-10 w-10 shrink-0 object-contain rounded-lg"
+                    />
+                    <div
+                        v-else
+                        class="h-9 w-9 shrink-0 rounded-lg bg-sky-600 flex items-center justify-center text-white"
+                    >
+                        <i class="fa-solid fa-hotel"></i>
+                    </div>
+                    <span class="text-sm font-bold tracking-wide text-white truncate">
+                        {{ site.hotel_name || 'Hotel' }}
+                        <span class="text-sky-400">Admin</span>
+                    </span>
+                </div>
+                <template v-else>
+                    <img
+                        v-if="logoUrl"
+                        :src="logoUrl"
+                        :alt="site.hotel_name || 'Logo del hotel'"
+                        class="h-9 w-9 object-contain rounded-lg"
+                    />
+                    <i v-else class="fa-solid fa-hotel text-xl text-sky-400"></i>
+                </template>
             </div>
             <!--Navegacion-->
             <nav class="flex-1 py-3 space-y-1 px-2">
