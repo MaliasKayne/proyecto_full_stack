@@ -1,13 +1,20 @@
 <script setup>
-import {ref, computed, onMounted} from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
 import { resetPassword } from '../../services/authService';
+import { fetchConfig } from '../../services/configService';
 import PasswordInput from '../../components/form/PasswordInput.vue';
-import logo from "../../assets/img/logo.png"
 
 const route = useRoute();
 const router = useRouter();
+const base = import.meta.env.VITE_BACKEND_URL || '';
+const site = ref({});
+const logoUrl = computed(() => {
+    const path = site.value?.logo_url;
+    if (!path) return '';
+    return path.startsWith('http') ? path : `${base}${path}`;
+});
 
 const token = ref("");
 const newPassword = ref("");
@@ -15,10 +22,16 @@ const confirmPassword = ref("");
 const isLoading = ref(false);
 const errorMessage = ref("");
 
-onMounted(()=>{
+onMounted(async () => {
     token.value = route.query.token || "";
     if (!token.value){
         errorMessage.value = "No se encontro un token de recuperacion valido en el enlace. Solicita uno de nuevo";
+    }
+    try {
+        const config = await fetchConfig();
+        if (config) site.value = config;
+    } catch (error) {
+        console.error('Error al cargar configuracion del hotel:', error);
     }
 });
 
@@ -80,7 +93,18 @@ const handleResetPassword = async () =>{
     <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 sm:p-8">
         <!-- Logo -->
         <div class="flex justify-center mb-4">
-            <img :src="logo" alt="Logo ADSO" class="h-20 w-auto object-contain" />
+            <img
+                v-if="logoUrl"
+                :src="logoUrl"
+                :alt="site.hotel_name || 'Logo del hotel'"
+                class="h-20 w-auto object-contain"
+            />
+            <div
+                v-else
+                class="h-14 w-14 rounded-2xl bg-sky-600 flex items-center justify-center text-white text-xl shadow-sm"
+            >
+                <i class="fa-solid fa-hotel"></i>
+            </div>
         </div>
 
 
