@@ -1,12 +1,27 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
 import { forgotPassword } from '../../services/authService';
-import logo from "../../assets/img/logo.png"
-
+import { fetchConfig } from '../../services/configService';
 
 const router = useRouter();
+const base = import.meta.env.VITE_BACKEND_URL || '';
+const site = ref({});
+const logoUrl = computed(() => {
+    const path = site.value?.logo_url;
+    if (!path) return '';
+    return path.startsWith('http') ? path : `${base}${path}`;
+});
+
+onMounted(async () => {
+    try {
+        const config = await fetchConfig();
+        if (config) site.value = config;
+    } catch (error) {
+        console.error('Error al cargar configuracion del hotel:', error);
+    }
+});
 const email = ref("");
 const isLoading = ref(false);
 const errorMessage = ref(false);
@@ -40,7 +55,18 @@ const handleForgotPassword = async ()=> {
 <template>
     <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 sm:p-8">
         <div class="flex justify-center mb-4">
-        <img :src="logo" alt="Logo" class="h-20 w-auto object-contain" />
+            <img
+                v-if="logoUrl"
+                :src="logoUrl"
+                :alt="site.hotel_name || 'Logo del hotel'"
+                class="h-20 w-auto object-contain"
+            />
+            <div
+                v-else
+                class="h-14 w-14 rounded-2xl bg-sky-600 flex items-center justify-center text-white text-xl shadow-sm"
+            >
+                <i class="fa-solid fa-hotel"></i>
+            </div>
         </div>
 
 
